@@ -21,7 +21,7 @@ void _sendRemoteRaw(const String &packet);
 RemoteMonitor monitor;
 RemoteController remote;
 
-#define BLUETOOTH_NAME "ESP32_RoboAndrian"
+#define BLUETOOTH_NAME "Obsydian_Terminator"
 #define SERVICE_UUID "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define CHARACTERISTIC_UUID_RX "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 #define CHARACTERISTIC_UUID_TX "6e400003-b5a3-f393-e0a9-e50e24dcca9e"

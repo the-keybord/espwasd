@@ -1,164 +1,182 @@
 #pragma once
 #include "RemoteCore.h"
+#include <ESP32Servo.h>
 
 // ==============================================================
-//  CTM - BUTTON HANDLER (Motors: 27,13 / 4,2 + Continuous Servo: Pin 32)
-//  --------------------------------------------------------------
-//  This runs whenever any button is pressed or released on the remote.
-//
-//  Available Continuous Servo Functions (GPIO 32):
-//    servoForward();       // or servoForward(80); speed 1-100 (CW)
-//    servoBackward();      // or servoBackward(80); speed 1-100 (CCW)
-//    setServo(speed);      // -100 (full reverse) to +100 (full forward), 0 = stop
-//    servoStop();          // stop continuous servo immediately!
+//  CTM - Control Direct Motoare DC & Servomotor
 // ==============================================================
+//  Pini:
+//  - ENA: 14  |  IN1: 27  |  IN2: 26
+//  - ENB: 32  |  IN3: 25  |  IN4: 33
+//  - SERVO: 13 (0° - 180°)
+// ==============================================================
+
+const int PIN_ENA = 14;
+const int PIN_IN1 = 27;
+const int PIN_IN2 = 26;
+
+const int PIN_IN3 = 25;
+const int PIN_IN4 = 33;
+const int PIN_ENB = 32;
+
+const int PIN_SERVO = 13;
+Servo s1;
+
+const int SPEED = 200;
 
 void userSetup() {
-  Serial.println("CTM Robot Ready (Motors: 27,13 / 4,2 + Servo: 32)!");
-  // Motor pins: Left (27, 13), Right (4, 2)
-  // Continuous Servo pin: GPIO 32
+  pinMode(PIN_ENA, OUTPUT);
+  pinMode(PIN_IN1, OUTPUT);
+  pinMode(PIN_IN2, OUTPUT);
+  pinMode(PIN_IN3, OUTPUT);
+  pinMode(PIN_IN4, OUTPUT);
+  pinMode(PIN_ENB, OUTPUT);
+
+  // Oprire motoare la pornire
+  analogWrite(PIN_ENA, 0);
+  analogWrite(PIN_ENB, 0);
+  digitalWrite(PIN_IN1, LOW);
+  digitalWrite(PIN_IN2, LOW);
+  digitalWrite(PIN_IN3, LOW);
+  digitalWrite(PIN_IN4, LOW);
+
+  // Inițializare servo pe pinul 13
+  s1.attach(PIN_SERVO);
+  s1.write(90); // 90 = STOP pentru servo continuu
+
+  monitor.println("CTM Ready! WASD + Servo (E: 0°, R: 180° | C/V: Continuu)");
 }
 
 void onButton(KeyEvent event) {
-  // 1) WASD Driving Controls
-  if (event == 'W') {
+  // --- INAINTE (W) ---
+  if (event.key == 'W') {
     if (event.pressed) {
-      monitor.println("[W] FORWARD");
-      moveForward(255);
-      setPixel(0, COLOR_CYAN);
-      setPixel(1, COLOR_CYAN);
+      digitalWrite(PIN_IN1, LOW);
+      digitalWrite(PIN_IN2, HIGH);
+      analogWrite(PIN_ENA, SPEED);
+
+      digitalWrite(PIN_IN3, LOW);
+      digitalWrite(PIN_IN4, HIGH);
+      analogWrite(PIN_ENB, SPEED);
+
+      monitor.println("▲ INAINTE");
     } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[W] STOPPED");
-    }
-  }
-  else if (event == 'S') {
-    if (event.pressed) {
-      monitor.println("[S] BACKWARD");
-      moveBackward(255);
-      setPixel(2, COLOR_RED);
-      setPixel(3, COLOR_RED);
-    } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[S] STOPPED");
-    }
-  }
-  else if (event == 'A') {
-    if (event.pressed) {
-      monitor.println("[A] TURN LEFT");
-      turnLeft(220);
-      setPixel(0, COLOR_YELLOW);
-    } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[A] STOPPED");
-    }
-  }
-  else if (event == 'D') {
-    if (event.pressed) {
-      monitor.println("[D] TURN RIGHT");
-      turnRight(220);
-      setPixel(1, COLOR_YELLOW);
-    } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[D] STOPPED");
+      analogWrite(PIN_ENA, 0);
+      analogWrite(PIN_ENB, 0);
+      digitalWrite(PIN_IN1, LOW);
+      digitalWrite(PIN_IN2, LOW);
+      digitalWrite(PIN_IN3, LOW);
+      digitalWrite(PIN_IN4, LOW);
+
+      monitor.println("■ STOP");
     }
   }
 
-  // 2) Continuous Servo Controls on Pin 32 (R = Forward/CW, F = Backward/CCW)
-  else if (event == 'R') {
+  // --- INAPOI (S) ---
+  else if (event.key == 'S') {
     if (event.pressed) {
-      monitor.println("[R] SERVO FORWARD (CW)");
-      servoForward(50);
-      setPixel(0, COLOR_GREEN);
-      setPixel(1, COLOR_GREEN);
+      digitalWrite(PIN_IN1, HIGH);
+      digitalWrite(PIN_IN2, LOW);
+      analogWrite(PIN_ENA, SPEED);
+
+      digitalWrite(PIN_IN3, HIGH);
+      digitalWrite(PIN_IN4, LOW);
+      analogWrite(PIN_ENB, SPEED);
+
+      monitor.println("▼ INAPOI");
     } else {
-      servoStop();
-      clearPixels();
-      monitor.println("[R] SERVO STOPPED");
-    }
-  }
-  else if (event == 'F') {
-    if (event.pressed) {
-      monitor.println("[F] SERVO BACKWARD (CCW)");
-      servoBackward(50);
-      setPixel(2, COLOR_PURPLE);
-      setPixel(3, COLOR_PURPLE);
-    } else {
-      servoStop();
-      clearPixels();
-      monitor.println("[F] SERVO STOPPED");
+      analogWrite(PIN_ENA, 0);
+      analogWrite(PIN_ENB, 0);
+      digitalWrite(PIN_IN1, LOW);
+      digitalWrite(PIN_IN2, LOW);
+      digitalWrite(PIN_IN3, LOW);
+      digitalWrite(PIN_IN4, LOW);
+
+      monitor.println("■ STOP");
     }
   }
 
-  // 3) Extra Driving & Light Controls (Q, E, Z, X, C, V)
-  else if (event == 'Q') {
+  // --- ROTIRE STANGA (A) ---
+  else if (event.key == 'A') {
     if (event.pressed) {
-      monitor.println("[Q] PIVOT LEFT");
-      pivotLeft(220);
-      setPixel(0, COLOR_GREEN);
+      digitalWrite(PIN_IN1, HIGH);
+      digitalWrite(PIN_IN2, LOW);
+      analogWrite(PIN_ENA, SPEED);
+
+      digitalWrite(PIN_IN3, LOW);
+      digitalWrite(PIN_IN4, HIGH);
+      analogWrite(PIN_ENB, SPEED);
+
+      monitor.println("◄ STANGA");
     } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[Q] STOPPED");
+      analogWrite(PIN_ENA, 0);
+      analogWrite(PIN_ENB, 0);
+      digitalWrite(PIN_IN1, LOW);
+      digitalWrite(PIN_IN2, LOW);
+      digitalWrite(PIN_IN3, LOW);
+      digitalWrite(PIN_IN4, LOW);
+
+      monitor.println("■ STOP");
     }
   }
-  else if (event == 'E') {
+
+  // --- ROTIRE DREAPTA (D) ---
+  else if (event.key == 'D') {
     if (event.pressed) {
-      monitor.println("[E] PIVOT RIGHT");
-      pivotRight(220);
-      setPixel(1, COLOR_GREEN);
+      digitalWrite(PIN_IN1, LOW);
+      digitalWrite(PIN_IN2, HIGH);
+      analogWrite(PIN_ENA, SPEED);
+
+      digitalWrite(PIN_IN3, HIGH);
+      digitalWrite(PIN_IN4, LOW);
+      analogWrite(PIN_ENB, SPEED);
+
+      monitor.println("► DREAPTA");
     } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[E] STOPPED");
+      analogWrite(PIN_ENA, 0);
+      analogWrite(PIN_ENB, 0);
+      digitalWrite(PIN_IN1, LOW);
+      digitalWrite(PIN_IN2, LOW);
+      digitalWrite(PIN_IN3, LOW);
+      digitalWrite(PIN_IN4, LOW);
+
+      monitor.println("■ STOP");
     }
   }
-  else if (event == 'X') {
-    stopMotors();
-    servoStop();
-    setAllPixels(COLOR_RED);
+
+  // --- SERVO 0 GRADE (E) ---
+  else if (event.key == 'E') {
     if (event.pressed) {
-      monitor.println("[X] EMERGENCY STOP (Motors + Servo)");
-    } else {
-      clearPixels();
-      monitor.println("[X] STOPPED");
+      s1.write(0);
+      monitor.println("Servo: 0° [E]");
     }
   }
-  else if (event == 'Z') {
+
+  // --- SERVO 180 GRADE (R) ---
+  else if (event.key == 'R') {
     if (event.pressed) {
-      monitor.println("[Z] SPIN LEFT");
-      turnLeft(255);
-      setPixel(0, COLOR_PURPLE);
-      setPixel(3, COLOR_PURPLE);
-    } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[Z] STOPPED");
+      s1.write(180);
+      monitor.println("Servo: 180° [R]");
     }
   }
-  else if (event == 'C') {
+
+  // --- SERVO CONTINUU (C & V) ---
+  else if (event.key == 'C') {
     if (event.pressed) {
-      monitor.println("[C] SPIN RIGHT");
-      turnRight(255);
-      setPixel(1, COLOR_PURPLE);
-      setPixel(2, COLOR_PURPLE);
+      s1.write(0); // Rotație continuă înainte / CCW
+      monitor.println("Servo Continuu: << [C]");
     } else {
-      stopMotors();
-      clearPixels();
-      monitor.println("[C] STOPPED");
+      s1.write(90); // Stop la eliberare (90 = neutru / oprire)
+      monitor.println("Servo Continuu: STOP");
     }
   }
-  else if (event == 'V') {
+  else if (event.key == 'V') {
     if (event.pressed) {
-      monitor.println("[V] HAZARDS ON");
-      setAllPixels(COLOR_YELLOW);
+      s1.write(180); // Rotație continuă înapoi / CW
+      monitor.println("Servo Continuu: >> [V]");
     } else {
-      clearPixels();
-      monitor.println("[V] READY");
+      s1.write(90); // Stop la eliberare (90 = neutru / oprire)
+      monitor.println("Servo Continuu: STOP");
     }
   }
 }
